@@ -589,7 +589,7 @@ app.post('/api/auth/register/request-code', authLimiter, async (req, res) => {
   const code = generateNumericCode(6);
   const codeHash = hashToken(code);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 60 * 1000).toISOString();
+  const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
 
   try {
     db.exec('BEGIN IMMEDIATE');
