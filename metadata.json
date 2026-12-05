@@ -1,0 +1,6 @@
+{
+  "name": "CASH – Cash App Loading Program",
+  "description": "Financial platform for managing client cash loading requests, balances, withdrawals, transaction history, notifications, and administrative operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
