@@ -339,28 +339,28 @@ if (Number(demoCount.cnt) === 0) {
       clientName: 'David Johnson',
       cashTag: '$DavidJ***',
       avatarUrl: '/src/assets/images/demo_client_david_1796140184345.jpg',
-      message: 'David Johnson just withdrew $5,000 from his account.',
+      message: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
       sortOrder: 0,
     },
     {
       clientName: 'Sarah Williams',
       cashTag: '$SarahW***',
       avatarUrl: '/src/assets/images/demo_client_sarah_1796140185469.jpg',
-      message: 'Sarah Williams just withdrew $3,500 from her account.',
+      message: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
       sortOrder: 1,
     },
     {
-      clientName: 'Michael Brown',
-      cashTag: '$MichB***',
+      clientName: 'Yuki Takahashi',
+      cashTag: 'BTC:bc1q9k***',
       avatarUrl: '/src/assets/images/demo_client_michael_1796140186893.jpg',
-      message: 'Michael Brown just withdrew $4,200 from his account.',
+      message: 'Yuki Takahashi (Japan) just withdrew $4,200 via Bitcoin.',
       sortOrder: 2,
     },
     {
-      clientName: 'James Wilson',
-      cashTag: '$JamesW***',
+      clientName: 'Mateo Alvarez',
+      cashTag: 'BTC:bc1q4a***',
       avatarUrl: '/src/assets/images/demo_client_james_1796140185970.jpg',
-      message: 'James Wilson just withdrew $2,800 from his account.',
+      message: 'Mateo Alvarez (Spain) just withdrew $2,800 via Bitcoin.',
       sortOrder: 3,
     },
   ];
@@ -371,37 +371,84 @@ if (Number(demoCount.cnt) === 0) {
   for (const row of seedRows) {
     insertDemo.run(row.clientName, row.cashTag, row.avatarUrl, row.message, today, row.sortOrder, nowIso);
   }
-} else {
-  // Upgrade untouched legacy seed testimonials to withdrawal format with masked Cashtags
+}
+
+export function upgradeLegacyDemoActivities(): number {
   const legacyUpgrades = [
     {
       oldMessage: 'David Johnson submitted a $500 loading request.',
-      newMessage: 'David Johnson just withdrew $5,000 from his account.',
+      newName: 'David Johnson',
+      newMessage: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
+      cashTag: '$DavidJ***',
+    },
+    {
+      oldMessage: 'David Johnson just withdrew $5,000 from his account.',
+      newName: 'David Johnson',
+      newMessage: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
       cashTag: '$DavidJ***',
     },
     {
       oldMessage: 'Sarah Williams requested a verified withdrawal.',
-      newMessage: 'Sarah Williams just withdrew $3,500 from her account.',
+      newName: 'Sarah Williams',
+      newMessage: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
+      cashTag: '$SarahW***',
+    },
+    {
+      oldMessage: 'Sarah Williams just withdrew $3,500 from her account.',
+      newName: 'Sarah Williams',
+      newMessage: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
       cashTag: '$SarahW***',
     },
     {
       oldMessage: "Michael Brown's transaction is being processed.",
-      newMessage: 'Michael Brown just withdrew $4,200 from his account.',
-      cashTag: '$MichB***',
+      newName: 'Yuki Takahashi',
+      newMessage: 'Yuki Takahashi (Japan) just withdrew $4,200 via Bitcoin.',
+      cashTag: 'BTC:bc1q9k***',
+    },
+    {
+      oldMessage: 'Michael Brown just withdrew $4,200 from his account.',
+      newName: 'Yuki Takahashi',
+      newMessage: 'Yuki Takahashi (Japan) just withdrew $4,200 via Bitcoin.',
+      cashTag: 'BTC:bc1q9k***',
+    },
+    {
+      oldMessage: 'Michael Brown (United States) just withdrew $4,200 via Cash App.',
+      newName: 'Yuki Takahashi',
+      newMessage: 'Yuki Takahashi (Japan) just withdrew $4,200 via Bitcoin.',
+      cashTag: 'BTC:bc1q9k***',
     },
     {
       oldMessage: 'James Wilson completed a verified transaction.',
-      newMessage: 'James Wilson just withdrew $2,800 from his account.',
-      cashTag: '$JamesW***',
+      newName: 'Mateo Alvarez',
+      newMessage: 'Mateo Alvarez (Spain) just withdrew $2,800 via Bitcoin.',
+      cashTag: 'BTC:bc1q4a***',
+    },
+    {
+      oldMessage: 'James Wilson just withdrew $2,800 from his account.',
+      newName: 'Mateo Alvarez',
+      newMessage: 'Mateo Alvarez (Spain) just withdrew $2,800 via Bitcoin.',
+      cashTag: 'BTC:bc1q4a***',
+    },
+    {
+      oldMessage: 'James Wilson (United States) just withdrew $2,800 via Cash App.',
+      newName: 'Mateo Alvarez',
+      newMessage: 'Mateo Alvarez (Spain) just withdrew $2,800 via Bitcoin.',
+      cashTag: 'BTC:bc1q4a***',
     },
   ];
+  const nowIso = new Date().toISOString();
   const upgradeStmt = db.prepare(
-    `UPDATE demo_activities SET message = ?, cash_tag = ? WHERE message = ? AND (cash_tag IS NULL OR cash_tag = '')`
+    `UPDATE demo_activities SET client_name = ?, message = ?, cash_tag = ?, updated_at = ? WHERE message = ?`
   );
+  let changes = 0;
   for (const item of legacyUpgrades) {
-    upgradeStmt.run(item.newMessage, item.cashTag, item.oldMessage);
+    const info = upgradeStmt.run(item.newName, item.newMessage, item.cashTag, nowIso, item.oldMessage);
+    changes += Number(info.changes || 0);
   }
+  return changes;
 }
+
+upgradeLegacyDemoActivities();
 
 // Seed default administrator passcode when no admin account exists yet
 const adminCount = db.prepare(`SELECT COUNT(*) AS cnt FROM admin_users`).get() as { cnt: number };

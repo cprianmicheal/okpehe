@@ -15,14 +15,12 @@ import {
   Download,
   Eye,
   EyeOff,
-  FileText,
   History,
   Home,
   LayoutDashboard,
   Loader2,
   LogOut,
   Mail,
-  MapPin,
   Menu,
   MessageSquare,
   Moon,
@@ -229,7 +227,7 @@ async function processGiftCardPhotoToDataUrl(file: File): Promise<string> {
   });
 }
 
-type FeeOptionKey = 'cash_app' | 'gift_card' | 'slip_address' | 'bitcoin';
+type FeeOptionKey = 'cash_app' | 'gift_card' | 'bitcoin';
 
 export function ClientPortal({
   token,
@@ -268,7 +266,6 @@ export function ClientPortal({
   const [feeGiftBrand, setFeeGiftBrand] = useState(GIFT_CARD_BRANDS[0]);
   const [feeGiftImageUrl, setFeeGiftImageUrl] = useState('');
   const [feePayDetails, setFeePayDetails] = useState('');
-  const [feeSlipNote, setFeeSlipNote] = useState('');
   const [feePaySubmitting, setFeePaySubmitting] = useState(false);
   const [feeReqSending, setFeeReqSending] = useState(false);
   const [feePayMsg, setFeePayMsg] = useState<string | null>(null);
@@ -621,7 +618,6 @@ export function ClientPortal({
         },
       });
       setData(res.dashboard);
-      setFeeSlipNote('');
       setFeePayMsg(successText);
     } catch (err) {
       setFeePayErr(err instanceof ApiError ? err.message : 'Unable to send request.');
@@ -2067,7 +2063,7 @@ export function ClientPortal({
                             Withdrawal Fee Notice
                           </p>
                           <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-                            A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment.
+                            A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment.
                           </p>
                         </div>
                       </div>
@@ -2151,7 +2147,7 @@ export function ClientPortal({
                         {req.status === 'pending' && (
                           <div className="rounded-xl p-3.5 bg-gradient-to-r from-[#06180B] via-[#0B2914] to-[#0F351A] border border-[#00D632]/65 text-white flex flex-wrap items-center justify-between gap-3 shadow-[0_0_20px_rgba(0,214,50,0.16)]">
                             <span className="text-xs font-medium leading-relaxed">
-                              A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment.
+                              A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment.
                             </span>
                             <button
                               type="button"
@@ -3176,7 +3172,7 @@ export function ClientPortal({
                 <div>
                   <h1 className="font-display text-xl font-bold">Request Fund</h1>
                   <p className="text-xs text-neutral-600 dark:text-[#A1A1A1] mt-1">
-                    Select the fund amount you would like ready for withdrawal. An administrator can review and approve the amount for your account.
+                    Please select the amount you wish to make available for withdrawal. An administrator will review your request and approve the amount for your account
                   </p>
                 </div>
 
@@ -3685,7 +3681,7 @@ export function ClientPortal({
                     <Clock className="w-4 h-4 text-[#00D632] shrink-0 mt-0.5" />
                     <span>
                       {selectedTx.transactionType === 'withdrawal' || hasWithdrawnMoney
-                        ? `A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment.`
+                        ? 'A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment.'
                         : 'Withdrawal fee payment options apply once a withdrawal request is submitted.'}
                     </span>
                   </div>
@@ -3770,12 +3766,12 @@ export function ClientPortal({
 
               {hasWithdrawnMoney && (
                 <div className="rounded-xl p-4 bg-gradient-to-br from-[#051409] via-[#0B2813] to-[#11391C] border border-[#00D632]/70 text-xs text-white leading-relaxed shadow-[0_0_20px_rgba(0,214,50,0.16)]">
-                  A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment. Choose an option below to submit payment or request payment details.
+                  A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment. Choose an option below to submit payment or request payment details.
                 </div>
               )}
 
               {/* Direct Payment & Request Options Grid */}
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -3814,26 +3810,6 @@ export function ClientPortal({
                     <span>Gift Card</span>
                   </div>
                   <p className="text-[11px] opacity-80 mt-0.5">Snap photo or code</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFeeOption('slip_address');
-                    setFeePayErr(null);
-                    setFeePayMsg(null);
-                  }}
-                  className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
-                    feeOption === 'slip_address'
-                      ? 'bg-[#00D632]/15 border-[#00D632] text-neutral-950 dark:text-white'
-                      : 'bg-neutral-50 dark:bg-[#151515] border-neutral-200 dark:border-[#222222] text-neutral-600 dark:text-[#A1A1A1]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <MapPin className="w-4 h-4 text-[#00D632] shrink-0" />
-                    <span>Withdrawal Slip Address</span>
-                  </div>
-                  <p className="text-[11px] opacity-80 mt-0.5">Request slip address</p>
                 </button>
 
                 <button
@@ -4038,50 +4014,6 @@ export function ClientPortal({
                     </span>
                   </button>
                 </form>
-              )}
-
-              {/* Request Address for Withdrawal Slip Option */}
-              {feeOption === 'slip_address' && (
-                <div className="space-y-3.5">
-                  <div className="rounded-xl p-4 bg-neutral-50 dark:bg-[#151515] border border-neutral-200 dark:border-[#222222] space-y-2 text-xs">
-                    <div className="flex items-center gap-2 font-semibold text-neutral-900 dark:text-white">
-                      <FileText className="w-4 h-4 text-[#00D632]" />
-                      <span>Request Address for Withdrawal Slip</span>
-                    </div>
-                    <p className="text-neutral-600 dark:text-[#A1A1A1] leading-relaxed">
-                      Submit a request to receive the official address for your withdrawal slip processing.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-neutral-700 dark:text-[#A1A1A1] mb-1.5">
-                      Optional Note
-                    </label>
-                    <input
-                      type="text"
-                      value={feeSlipNote}
-                      onChange={(e) => setFeeSlipNote(e.target.value)}
-                      placeholder="Any preferred slip details (optional)"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-[#151515] border border-neutral-300 dark:border-[#222222] text-xs focus:outline-none focus:border-[#00D632]"
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={feeReqSending}
-                    onClick={() =>
-                      void sendFeeDestinationRequest(
-                        'Request Address for Withdrawal Slip',
-                        `Client ${data.user.fullName} (${data.user.clientCode}) requested the address for their withdrawal slip.${feeSlipNote.trim() ? ` Note: ${feeSlipNote.trim()}` : ''}`,
-                        'Your request for a withdrawal slip address has been sent.'
-                      )
-                    }
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#00D632] hover:bg-[#00B92B] text-black font-semibold text-xs sm:text-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {feeReqSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    <span>Request Address for Withdrawal Slip</span>
-                  </button>
-                </div>
               )}
 
               {/* Request Bitcoin Wallet / Pay BTC Option */}

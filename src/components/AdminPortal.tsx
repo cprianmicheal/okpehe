@@ -261,6 +261,9 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
   const [editBitcoinAccount, setEditBitcoinAccount] = useState('');
   const [editTransferAccount, setEditTransferAccount] = useState('');
   const [quickCashTag, setQuickCashTag] = useState('');
+  const [inlineCashTagClientId, setInlineCashTagClientId] = useState<number | null>(null);
+  const [inlineCashTagValue, setInlineCashTagValue] = useState('');
+  const [inlineCashTagSaving, setInlineCashTagSaving] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [adjType, setAdjType] = useState<'adjustment' | 'refund'>('adjustment');
   const [adjAmount, setAdjAmount] = useState('');
@@ -734,7 +737,7 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
           phone: editPhone.trim(),
           country: editCountry,
           countryCode: editCountryCode,
-          cashTag: editCashTag.trim(),
+          cashTag: normalizeCashTagInput(editCashTag),
           dollarAccount: editDollarAccount.trim(),
           bitcoinAccount: editBitcoinAccount.trim(),
           transferAccount: editTransferAccount.trim(),
@@ -751,28 +754,78 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
     }
   };
 
+  const normalizeCashTagInput = (val: string) => {
+    const t = val.trim();
+    if (!t) return '';
+    return t.startsWith('$') ? t : `$${t}`;
+  };
+
+  const applyUpdatedClientCashTag = (updatedClient: ClientUser) => {
+    setClients((prev) =>
+      prev.map((c) => (c.id === updatedClient.id ? { ...c, cashTag: updatedClient.cashTag } : c))
+    );
+    setClientDetail((prev) =>
+      prev && prev.client.id === updatedClient.id ? { ...prev, client: updatedClient } : prev
+    );
+    if (selectedClientId === updatedClient.id) {
+      setQuickCashTag(updatedClient.cashTag || '');
+      setEditCashTag(updatedClient.cashTag || '');
+    }
+  };
+
   const handleSaveQuickCashTag = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClientId) return;
     setActionBusy(true);
     setBannerError(null);
+    const nextTag = normalizeCashTagInput(quickCashTag);
     try {
       const res = await apiRequest<{ client: ClientUser }>(`/api/admin/clients/${selectedClientId}/cashtag`, {
         method: 'PATCH',
         token,
-        body: { cashTag: quickCashTag.trim() },
+        body: { cashTag: nextTag },
       });
+      if (res.client) {
+        applyUpdatedClientCashTag(res.client);
+      }
       setBannerSuccess(
         res.client?.cashTag
           ? `Client $Cashtag updated to ${res.client.cashTag}.`
           : 'Client $Cashtag cleared.'
       );
-      await loadAllAdminData();
-      await loadClientDetail(selectedClientId);
+      void loadAllAdminData();
     } catch (err) {
       setBannerError(err instanceof ApiError ? err.message : 'Failed to update client $Cashtag.');
     } finally {
       setActionBusy(false);
+    }
+  };
+
+  const handleSaveInlineCashTag = async (clientId: number, rawValue = inlineCashTagValue) => {
+    setInlineCashTagSaving(true);
+    setBannerError(null);
+    const nextTag = normalizeCashTagInput(rawValue);
+    try {
+      const res = await apiRequest<{ client: ClientUser }>(`/api/admin/clients/${clientId}/cashtag`, {
+        method: 'PATCH',
+        token,
+        body: { cashTag: nextTag },
+      });
+      if (res.client) {
+        applyUpdatedClientCashTag(res.client);
+      }
+      setInlineCashTagClientId(null);
+      setInlineCashTagValue('');
+      setBannerSuccess(
+        res.client?.cashTag
+          ? `Client $Cashtag updated to ${res.client.cashTag}.`
+          : 'Client $Cashtag cleared.'
+      );
+      void loadAllAdminData();
+    } catch (err) {
+      setBannerError(err instanceof ApiError ? err.message : 'Failed to update client $Cashtag.');
+    } finally {
+      setInlineCashTagSaving(false);
     }
   };
 
@@ -2462,12 +2515,69 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
                                         <p className="font-semibold text-neutral-950 dark:text-white">{c.fullName}</p>
                                         <p className="text-neutral-500 dark:text-[#A1A1A1]">
                                           {c.email} · <span className="font-mono">{c.clientCode}</span>
-                                          {c.cashTag ? (
-                                            <span className="ml-1.5 font-mono text-[#009924] dark:text-[#00D632]">
-                                              · {c.cashTag}
-                                            </span>
-                                          ) : null}
                                         </p>
+                                        {inlineCashTagClientId === c.id ? (
+                                          <div className="mt-1.5 flex items-center gap-1.5">
+                                            <input
+                                              type="text"
+                                              autoFocus
+                                              value={inlineCashTagValue}
+                                              onChange={(e) => setInlineCashTagValue(e.target.value)}
+                                              onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                  e.preventDefault();
+                                                  void handleSaveInlineCashTag(c.id);
+                                                } else if (e.key === 'Escape') {
+                                                  setInlineCashTagClientId(null);
+                                                }
+                                              }}
+                                              placeholder="$Cashtag"
+                                              className="w-36 px-2 py-1 rounded-md bg-white dark:bg-[#0A0A0A] border border-[#00D632] text-[11px] font-mono focus:outline-none"
+                                            />
+                                            <button
+                                              type="button"
+                                              disabled={inlineCashTagSaving}
+                                              onClick={() => void handleSaveInlineCashTag(c.id)}
+                                              className="p-1 rounded-md bg-[#00D632] text-black hover:bg-[#00B92B] cursor-pointer disabled:opacity-50"
+                                              title="Save $Cashtag"
+                                            >
+                                              <Check className="w-3 h-3" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={inlineCashTagSaving}
+                                              onClick={() => setInlineCashTagClientId(null)}
+                                              className="p-1 rounded-md bg-neutral-200 dark:bg-[#222222] text-neutral-700 dark:text-neutral-300 cursor-pointer"
+                                              title="Cancel"
+                                            >
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <div className="mt-1 flex items-center gap-1.5">
+                                            <span
+                                              className={`font-mono text-[11px] ${
+                                                c.cashTag
+                                                  ? 'font-semibold text-[#009924] dark:text-[#00D632]'
+                                                  : 'text-neutral-400 dark:text-[#737373]'
+                                              }`}
+                                            >
+                                              {c.cashTag || 'No $Cashtag'}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setInlineCashTagClientId(c.id);
+                                                setInlineCashTagValue(c.cashTag || '');
+                                              }}
+                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#1B1B1B] hover:border-[#00D632]/50 border border-neutral-200 dark:border-[#2A2A2A] text-[10px] font-medium text-neutral-700 dark:text-[#CCCCCC] hover:text-[#00D632] cursor-pointer"
+                                              title="Edit client $Cashtag"
+                                            >
+                                              <Pencil className="w-2.5 h-2.5" />
+                                              <span>{c.cashTag ? 'Edit' : 'Set Tag'}</span>
+                                            </button>
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   </td>
@@ -2557,11 +2667,54 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
                               </div>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 dark:text-[#A1A1A1]">
                                 <span className="font-mono">{c.clientCode}</span>
-                                {c.cashTag ? (
-                                  <span className="font-mono font-semibold text-[#009924] dark:text-[#00D632]">
-                                    {c.cashTag}
-                                  </span>
-                                ) : null}
+                                {inlineCashTagClientId === c.id ? (
+                                  <div className="flex items-center gap-1.5 w-full mt-1">
+                                    <input
+                                      type="text"
+                                      autoFocus
+                                      value={inlineCashTagValue}
+                                      onChange={(e) => setInlineCashTagValue(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          void handleSaveInlineCashTag(c.id);
+                                        } else if (e.key === 'Escape') {
+                                          setInlineCashTagClientId(null);
+                                        }
+                                      }}
+                                      placeholder="$Cashtag"
+                                      className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A0A0A] border border-[#00D632] text-xs font-mono"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={inlineCashTagSaving}
+                                      onClick={() => void handleSaveInlineCashTag(c.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-[#00D632] text-black text-xs font-semibold cursor-pointer"
+                                    >
+                                      Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={inlineCashTagSaving}
+                                      onClick={() => setInlineCashTagClientId(null)}
+                                      className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-[#222222] text-xs cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setInlineCashTagClientId(c.id);
+                                      setInlineCashTagValue(c.cashTag || '');
+                                    }}
+                                    className="inline-flex items-center gap-1 font-mono font-semibold text-[#009924] dark:text-[#00D632] hover:underline cursor-pointer"
+                                  >
+                                    <span>{c.cashTag || '+ Set $Cashtag'}</span>
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                )}
                                 <span className="font-mono">{c.phone}</span>
                                 <span className="inline-flex items-center gap-1">
                                   <CountryFlag country={c.country} size="sm" />
@@ -3610,13 +3763,13 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
 
                       <div>
                         <label className="block text-xs font-medium text-neutral-700 dark:text-[#A1A1A1] mb-1.5">
-                          Masked Cashtag (Incomplete for Privacy)
+                          Masked $Cashtag (USA Cash App) or BTC Tag (Any Country)
                         </label>
                         <input
                           type="text"
                           value={demoCashTag}
                           onChange={(e) => setDemoCashTag(e.target.value)}
-                          placeholder="e.g. $DavidJ***"
+                          placeholder="e.g. $DavidJ*** (USA) or BTC:bc1q*** (Any Country)"
                           className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-[#151515] border border-neutral-300 dark:border-[#222222] text-sm font-mono focus:outline-none focus:border-[#00D632]"
                         />
                       </div>
@@ -3630,7 +3783,7 @@ export function AdminPortal({ token, admin, theme, onToggleTheme, onLogout }: Ad
                           required
                           value={demoMessage}
                           onChange={(e) => setDemoMessage(e.target.value)}
-                          placeholder="e.g. David Johnson just withdrew $5,000 from his account."
+                          placeholder="e.g. David Johnson (United States) just withdrew $5,000 via Cash App."
                           className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-[#151515] border border-neutral-300 dark:border-[#222222] text-sm focus:outline-none focus:border-[#00D632]"
                         />
                       </div>

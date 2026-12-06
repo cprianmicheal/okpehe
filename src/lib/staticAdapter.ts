@@ -114,7 +114,7 @@ function defaultDemoActivities(): DemoActivityRecord[] {
       clientName: 'David Johnson',
       cashTag: '$DavidJ***',
       avatarUrl: '/src/assets/images/demo_client_david_1796140184345.jpg',
-      message: 'David Johnson just withdrew $5,000 from his account.',
+      message: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
       activityDate: today,
       active: true,
       sortOrder: 0,
@@ -125,7 +125,7 @@ function defaultDemoActivities(): DemoActivityRecord[] {
       clientName: 'Sarah Williams',
       cashTag: '$SarahW***',
       avatarUrl: '/src/assets/images/demo_client_sarah_1796140185469.jpg',
-      message: 'Sarah Williams just withdrew $3,500 from her account.',
+      message: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
       activityDate: today,
       active: true,
       sortOrder: 1,
@@ -133,10 +133,10 @@ function defaultDemoActivities(): DemoActivityRecord[] {
     },
     {
       id: 3,
-      clientName: 'Michael Brown',
-      cashTag: '$MichB***',
+      clientName: 'Yuki Takahashi',
+      cashTag: 'BTC:bc1q9k***',
       avatarUrl: '/src/assets/images/demo_client_michael_1796140186893.jpg',
-      message: 'Michael Brown just withdrew $4,200 from his account.',
+      message: 'Yuki Takahashi (Japan) just withdrew $4,200 via Bitcoin.',
       activityDate: today,
       active: true,
       sortOrder: 2,
@@ -144,10 +144,10 @@ function defaultDemoActivities(): DemoActivityRecord[] {
     },
     {
       id: 4,
-      clientName: 'James Wilson',
-      cashTag: '$JamesW***',
+      clientName: 'Mateo Alvarez',
+      cashTag: 'BTC:bc1q4a***',
       avatarUrl: '/src/assets/images/demo_client_james_1796140185970.jpg',
-      message: 'James Wilson just withdrew $2,800 from his account.',
+      message: 'Mateo Alvarez (Spain) just withdrew $2,800 via Bitcoin.',
       activityDate: today,
       active: true,
       sortOrder: 3,
@@ -201,25 +201,41 @@ let memoryStore: StaticStore | null = null;
 function upgradeLegacyDemoItems(items: DemoActivityRecord[]): DemoActivityRecord[] {
   const upgrades: Record<string, { message: string; cashTag: string }> = {
     'David Johnson submitted a $500 loading request.': {
-      message: 'David Johnson just withdrew $5,000 from his account.',
+      message: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
+      cashTag: '$DavidJ***',
+    },
+    'David Johnson just withdrew $5,000 from his account.': {
+      message: 'David Johnson (United States) just withdrew $5,000 via Cash App.',
       cashTag: '$DavidJ***',
     },
     'Sarah Williams requested a verified withdrawal.': {
-      message: 'Sarah Williams just withdrew $3,500 from her account.',
+      message: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
+      cashTag: '$SarahW***',
+    },
+    'Sarah Williams just withdrew $3,500 from her account.': {
+      message: 'Sarah Williams (United States) just withdrew $3,500 via Cash App.',
       cashTag: '$SarahW***',
     },
     "Michael Brown's transaction is being processed.": {
-      message: 'Michael Brown just withdrew $4,200 from his account.',
+      message: 'Michael Brown (United States) just withdrew $4,200 via Cash App.',
+      cashTag: '$MichB***',
+    },
+    'Michael Brown just withdrew $4,200 from his account.': {
+      message: 'Michael Brown (United States) just withdrew $4,200 via Cash App.',
       cashTag: '$MichB***',
     },
     'James Wilson completed a verified transaction.': {
-      message: 'James Wilson just withdrew $2,800 from his account.',
+      message: 'James Wilson (United States) just withdrew $2,800 via Cash App.',
+      cashTag: '$JamesW***',
+    },
+    'James Wilson just withdrew $2,800 from his account.': {
+      message: 'James Wilson (United States) just withdrew $2,800 via Cash App.',
       cashTag: '$JamesW***',
     },
   };
   return items.map((item) => {
     const up = upgrades[item.message];
-    if (up && !item.cashTag) {
+    if (up) {
       return { ...item, message: up.message, cashTag: up.cashTag };
     }
     return item;
@@ -1121,7 +1137,7 @@ export async function handleStaticApiRequest<T>(
       store,
       user.id,
       'Withdrawal Request Submitted',
-      `A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment. Reference: ${reference} (${formatUsd(amountCents)}).`,
+      `A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment. Reference: ${reference} (${formatUsd(amountCents)}).`,
       'withdrawal'
     );
     writeStore(store);
@@ -1389,7 +1405,7 @@ export async function handleStaticApiRequest<T>(
       } else {
         let reply: string;
         if (lower.includes('fee') || lower.includes('250')) {
-          reply = `Let me check your record under ${user.email}, ${firstName}. A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment. You currently have ${formatUsd(balances.availableBalance)} available and ${formatUsd(balances.pendingBalance)} pending. Does that clear things up for you, or would you like me to clarify anything else?`;
+          reply = `Let me check your record under ${user.email}, ${firstName}. A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment. You currently have ${formatUsd(balances.availableBalance)} available and ${formatUsd(balances.pendingBalance)} pending. Does that clear things up for you, or would you like me to clarify anything else?`;
         } else if (lower.includes('request') || lower.includes('fund')) {
           reply = `On your record for ${user.email}, ${firstName}, you currently have ${userLoads.length} fund request(s). You can open Request Fund right after Profile in the menu to choose $2,000–$30,000 for administrator review. Are you satisfied with how this works, or should I walk through it further?`;
         } else if (lower.includes('balance') || lower.includes('withdraw') || lower.includes('record') || lower.includes('history')) {
@@ -1649,7 +1665,10 @@ export async function handleStaticApiRequest<T>(
     u.phone = String(body.phone || u.phone);
     u.country = String(body.country || u.country);
     u.countryCode = String(body.countryCode || u.countryCode);
-    if (body.cashTag !== undefined) u.cashTag = String(body.cashTag).trim();
+    if (body.cashTag !== undefined) {
+      const rawTag = String(body.cashTag).trim();
+      u.cashTag = !rawTag ? '' : rawTag.startsWith('$') ? rawTag : `$${rawTag}`;
+    }
     if (body.dollarAccount !== undefined) u.dollarAccount = String(body.dollarAccount).trim();
     if (body.bitcoinAccount !== undefined) u.bitcoinAccount = String(body.bitcoinAccount).trim();
     if (body.transferAccount !== undefined) u.transferAccount = String(body.transferAccount).trim();
@@ -1664,7 +1683,8 @@ export async function handleStaticApiRequest<T>(
     const uid = Number(match[1]);
     const u = store.users.find((x) => x.id === uid);
     if (!u) throw new StaticAdapterError('Client not found.', 404);
-    u.cashTag = String(body.cashTag || '').trim();
+    const rawTag = String(body.cashTag || '').trim();
+    u.cashTag = !rawTag ? '' : rawTag.startsWith('$') ? rawTag : `$${rawTag}`;
     addAudit(store, adminSess.subjectEmail, 'CLIENT_CASHTAG_UPDATED', uid, `Updated $Cashtag for ${u.fullName} to ${u.cashTag || '(empty)'}`);
     writeStore(store);
     emitSyncEvent('client:sync');

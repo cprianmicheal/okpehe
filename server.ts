@@ -31,6 +31,7 @@ import {
   mapUserRow,
   mapWithdrawalRow,
   recordAdminAction,
+  upgradeLegacyDemoActivities,
 } from './server/db.ts';
 import {
   constantTimeEqual,
@@ -61,6 +62,7 @@ dotenv.config();
 
 export async function ensureBackendReady(options?: { refreshIfOlderThanMs?: number }): Promise<void> {
   await ensureSupabaseHydrated(db, options);
+  upgradeLegacyDemoActivities();
 }
 
 export async function syncBackendToSupabase(): Promise<void> {
@@ -1199,7 +1201,7 @@ app.post('/api/client/withdrawals', requireClient, requireActiveClient, mutation
     createNotification(
       user.id,
       'Withdrawal Request Submitted',
-      `A withdrawal fee 250 dolar is required to facilitate the approval and releases of your pending payment. Reference: ${reference} (${formattedDollars}).`,
+      `A withdrawal fee of $250 is required to facilitate the approval and release of your pending payment. Reference: ${reference} (${formattedDollars}).`,
       'withdrawal'
     );
 
@@ -2335,7 +2337,9 @@ app.patch('/api/admin/clients/:id', requireAdmin, mutationLimiter, (req: AuthedA
     return res.status(409).json({ error: 'Another client already uses this email address.' });
   }
 
-  const nextCashTag = parsed.data.cashTag !== undefined ? parsed.data.cashTag : existing.cashTag;
+  const rawCashTag = parsed.data.cashTag !== undefined ? parsed.data.cashTag.trim() : undefined;
+  const nextCashTag =
+    rawCashTag === undefined ? existing.cashTag : !rawCashTag ? '' : rawCashTag.startsWith('$') ? rawCashTag : `$${rawCashTag}`;
   const nextDollarAccount = parsed.data.dollarAccount !== undefined ? parsed.data.dollarAccount : existing.dollarAccount;
   const nextBitcoinAccount = parsed.data.bitcoinAccount !== undefined ? parsed.data.bitcoinAccount : existing.bitcoinAccount;
   const nextTransferAccount = parsed.data.transferAccount !== undefined ? parsed.data.transferAccount : existing.transferAccount;
@@ -2386,7 +2390,8 @@ app.patch('/api/admin/clients/:id/cashtag', requireAdmin, mutationLimiter, (req:
     return res.status(404).json({ error: 'Client not found.' });
   }
 
-  const normalizedTag = parsed.data.cashTag.trim();
+  const rawTag = parsed.data.cashTag.trim();
+  const normalizedTag = !rawTag ? '' : rawTag.startsWith('$') ? rawTag : `$${rawTag}`;
   db.prepare(`UPDATE users SET cash_tag = ? WHERE id = ?`).run(normalizedTag, userId);
 
   recordAdminAction(
